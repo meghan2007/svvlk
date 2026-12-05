@@ -249,15 +249,24 @@ body.dark-mode .glass-card {
 .search-box {
     display: flex;
     justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
     gap: 12px;
-    max-width: 600px;
-    margin: -40px auto 60px;
+    max-width: 640px;
+    margin: -40px auto 50px;
     position: relative;
     z-index: 10;
 }
+.search-input-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 240px;
+    display: flex;
+    align-items: center;
+}
 .search-box input {
     width: 100%;
-    padding: 16px 25px;
+    padding: 16px 56px 16px 25px;
     border: 1px solid rgba(255,255,255,0.5);
     border-radius: 50px;
     font-size: 16px;
@@ -275,7 +284,7 @@ body.dark-mode .search-box input {
 .search-box input:focus {
     box-shadow: var(--shadow-gloss);
 }
-.search-box button {
+.search-box #search-button {
     padding: 16px 30px;
     background: linear-gradient(135deg, var(--accent-gold), var(--accent-hover));
     color: #fff;
@@ -284,6 +293,61 @@ body.dark-mode .search-box input {
     font-size: 16px;
     font-weight: 500;
     box-shadow: 0 8px 20px rgba(212,175,55,0.3);
+    cursor: pointer;
+}
+#voice-search-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50% !important;
+    clip-path: none !important;
+    border: 1px solid var(--border-soft);
+    background: rgba(0, 82, 255, 0.1);
+    color: var(--accent-gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: none;
+    transition: all 0.25s ease;
+}
+#voice-search-btn:hover {
+    background: var(--accent-gold);
+    color: #ffffff;
+    transform: translateY(-50%) scale(1.06);
+}
+body.dark-mode #voice-search-btn {
+    background: rgba(0, 255, 157, 0.14);
+    color: #00FF9D;
+    border-color: rgba(0, 255, 157, 0.4);
+}
+body.dark-mode #voice-search-btn:hover {
+    background: #00FF9D;
+    color: #06090F;
+}
+#voice-search-btn.listening {
+    background: #e74c3c !important;
+    color: #ffffff !important;
+    border-color: #e74c3c !important;
+    animation: voicePulse 1.2s infinite;
+}
+@keyframes voicePulse {
+    0% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7); }
+    70% { box-shadow: 0 0 0 12px rgba(231, 76, 60, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
+}
+#voice-status {
+    width: 100%;
+    font-size: 13px;
+    font-weight: 600;
+    color: #e74c3c;
+    min-height: 18px;
+    display: none;
+    text-align: center;
 }
 
 /* ===============================

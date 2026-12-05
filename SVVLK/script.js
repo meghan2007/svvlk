@@ -359,34 +359,197 @@ if (searchInput) {
 }
 
 
+const VOICE_SEARCH_SYNONYMS = {
+    'బియ్యం': ['rice', 'sona masoori', 'basmati', 'bpt'],
+    'సోనా మసూరి': ['sona masoori', 'rice'],
+    'బాస్మతి': ['basmati'],
+    'biyyam': ['rice', 'sona masoori', 'basmati', 'bpt'],
+    'కందిపప్పు': ['toor', 'kandi', 'dal'],
+    'కంది': ['toor', 'kandi'],
+    'kandi': ['toor', 'kandi'],
+    'పెసరపప్పు': ['moong', 'pesara'],
+    'pesara': ['moong', 'pesara'],
+    'మినపప్పు': ['urad', 'minapa'],
+    'minapa': ['urad', 'minapa'],
+    'శనగపప్పు': ['chana', 'senaga'],
+    'senaga': ['chana', 'senaga'],
+    'పుట్నాల': ['fried gram', 'putnala'],
+    'పప్పు': ['dal', 'pappu'],
+    'pappu': ['dal'],
+    'నూనె': ['oil', 'sunflower', 'freedom', 'deepam', 'groundnut'],
+    'వంట నూనె': ['oil', 'sunflower', 'freedom'],
+    'దీపం నూనె': ['deepam', 'pooja'],
+    'nune': ['oil'],
+    'పిండి': ['atta', 'flour', 'aashirvaad', 'maida', 'besan'],
+    'గోధుమ పిండి': ['atta', 'wheat', 'aashirvaad'],
+    'pindi': ['atta', 'flour'],
+    'రవ్వ': ['rava', 'sooji', 'idli'],
+    'ఉప్పు': ['salt', 'tata'],
+    'uppu': ['salt'],
+    'చింతపండు': ['tamarind'],
+    'chintapandu': ['tamarind'],
+    'బెల్లం': ['jaggery', 'bellam'],
+    'bellam': ['jaggery'],
+    'పంచదార': ['sugar'],
+    'చక్కెర': ['sugar'],
+    'కారం': ['chilli', 'mirchi'],
+    'మిర్చి': ['chilli', 'mirchi'],
+    'పసుపు': ['turmeric', 'pasupu'],
+    'జీలకర్ర': ['cumin', 'jeera'],
+    'ఆవాలు': ['mustard'],
+    'ధనియాలు': ['coriander'],
+    'పల్లీలు': ['groundnut', 'peanut'],
+    'వేరుశెనగ': ['groundnut', 'peanut'],
+    'నెయ్యి': ['ghee']
+};
+
 function searchProducts() {
     if (!searchInput) return;
 
-    const searchText =
-        searchInput.value.toLowerCase().trim();
+    const rawSearch = searchInput.value.toLowerCase().trim();
+    const searchText = rawSearch.replace(/[.,!?।]+$/g, '').trim();
 
-    const products =
-        document.querySelectorAll(".product-card");
+    // Build expanded terms list if user typed or spoke a Telugu/transliterated keyword
+    let matchTerms = searchText ? [searchText] : [];
+    if (searchText) {
+        Object.keys(VOICE_SEARCH_SYNONYMS).forEach(key => {
+            if (searchText.includes(key)) {
+                matchTerms = matchTerms.concat(VOICE_SEARCH_SYNONYMS[key]);
+            }
+        });
+    }
 
+    const products = document.querySelectorAll(".product-card");
+    let visibleCount = 0;
 
     products.forEach(function(product) {
-
-        const productText =
-            product.textContent.toLowerCase();
-
-        if (productText.includes(searchText)) {
-
+        if (!searchText) {
             product.style.display = "";
-
-        } else {
-
-            product.style.display = "none";
-
+            visibleCount++;
+            return;
         }
+        const productText = (
+            product.textContent + " " +
+            (product.dataset.name || "") + " " +
+            (product.dataset.brand || "") + " " +
+            (product.dataset.category || "")
+        ).toLowerCase();
 
+        const isMatch = matchTerms.some(term => productText.includes(term));
+        if (isMatch) {
+            product.style.display = "";
+            visibleCount++;
+        } else {
+            product.style.display = "none";
+        }
     });
 
+    return visibleCount;
 }
+
+// ===============================
+// VOICE SEARCH (ENGLISH & TELUGU)
+// ===============================
+(function initVoiceSearch() {
+    const voiceBtn = document.getElementById("voice-search-btn");
+    const voiceStatus = document.getElementById("voice-status");
+    if (!voiceBtn || !searchInput) return;
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    function setListeningUI(active, statusMsg = "") {
+        isListening = active;
+        if (active) {
+            voiceBtn.classList.add("listening");
+        } else {
+            voiceBtn.classList.remove("listening");
+        }
+        if (voiceStatus) {
+            if (statusMsg) {
+                voiceStatus.textContent = statusMsg;
+                voiceStatus.style.display = "block";
+            } else {
+                voiceStatus.style.display = "none";
+                voiceStatus.textContent = "";
+            }
+        }
+    }
+
+    if (!SpeechRecognition) {
+        voiceBtn.addEventListener("click", () => {
+            const msg = (typeof currentLang !== "undefined" && currentLang === "te")
+                ? "మీ బ్రౌజర్‌లో వాయిస్ సెర్చ్ సపోర్ట్ లేదు. దయచేసి Chrome ఉపయోగించండి."
+                : "Voice search is not supported in this browser. Please try Google Chrome.";
+            if (typeof showToast === "function") showToast(msg, "warning");
+        });
+        return;
+    }
+
+    recognition = new SpeechRecognition();
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+        const msg = (typeof currentLang !== "undefined" && currentLang === "te")
+            ? "🎙️ వింటున్నాము... మాట్లాడండి (ఉదా: బియ్యం, నూనె, కందిపప్పు)"
+            : "🎙️ Listening... Speak now (e.g. Rice, Freedom Oil, Toor Dal)";
+        setListeningUI(true, msg);
+    };
+
+    recognition.onresult = (event) => {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+        }
+        const cleaned = transcript.replace(/[.,!?।]+$/g, "").trim();
+        searchInput.value = cleaned;
+        const count = searchProducts();
+
+        if (event.results[event.results.length - 1].isFinal) {
+            setListeningUI(false, "");
+            if (typeof showToast === "function") {
+                const msg = (typeof currentLang !== "undefined" && currentLang === "te")
+                    ? `🎙️ "${cleaned}" కోసం ${count} సరుకులు దొరికాయి`
+                    : `🎙️ Found ${count} item(s) for "${cleaned}"`;
+                showToast(msg, count > 0 ? "success" : "warning");
+            }
+        }
+    };
+
+    recognition.onerror = (event) => {
+        setListeningUI(false, "");
+        let msg = "";
+        const isTe = (typeof currentLang !== "undefined" && currentLang === "te");
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+            msg = isTe ? "మైక్రోఫోన్ అనుమతి నిరాకరించబడింది." : "Microphone permission denied. Please allow mic access.";
+        } else if (event.error === "no-speech") {
+            msg = isTe ? "మాట వినిపించలేదు. మళ్లీ ప్రయత్నించండి." : "No speech detected. Please try again.";
+        } else if (event.error !== "aborted") {
+            msg = isTe ? "వాయిస్ సెర్చ్ లోపం: " + event.error : "Voice search error: " + event.error;
+        }
+        if (msg && typeof showToast === "function") showToast(msg, "warning");
+    };
+
+    recognition.onend = () => {
+        if (isListening) setListeningUI(false, "");
+    };
+
+    voiceBtn.addEventListener("click", () => {
+        if (isListening) {
+            try { recognition.stop(); } catch (e) {}
+            setListeningUI(false, "");
+            return;
+        }
+        recognition.lang = (typeof currentLang !== "undefined" && currentLang === "te") ? "te-IN" : "en-IN";
+        try {
+            recognition.start();
+        } catch (e) {
+            setListeningUI(false, "");
+        }
+    });
+})();
 
 
 // ===============================
@@ -1901,6 +2064,7 @@ const TRANSLATIONS = {
         portalOilTitle: "Edible Oil Sales Portal (భారత Edible Oil విక్రయాల పోర్టల్)",
         circularsTipsTitle: "💡 Suggestions to Avoid Fines:",
         circularsTipsHtml: "<li>Upload your closing stock regularly on all applicable portals above before any inspection.</li><li>Save a screenshot or acknowledgement receipt after submitting stock data for quick verification.</li><li>Ensure both wholesale and retail trade stock records match your physical inventory and invoices.</li>",
+        voiceBtnTitle: "Voice Search (English)",
         toastSwitched: "Language switched to English"
     },
     te: {
@@ -1968,6 +2132,7 @@ const TRANSLATIONS = {
         portalOilTitle: "భారత Edible Oil విక్రయాల పోర్టల్ (Edible Oil Portal)",
         circularsTipsTitle: "💡 జరిమానాలను నివారించేందుకు సూచనలు:",
         circularsTipsHtml: "<li>తనిఖీలు జరగకముందే సంబంధిత ప్రభుత్వ పోర్టల్స్‌లో మీ స్టాక్ వివరాలను క్రమం తప్పకుండా అప్‌లోడ్ చేయండి.</li><li>వివరాలు సబ్మిట్ చేసిన తర్వాత స్క్రీన్‌షాట్ లేదా రసీదును భద్రపరచుకోండి.</li><li>హోల్‌సేల్ మరియు రిటైల్ స్టాక్ రికార్డులు మీ అసలు సరుకు మరియు బిల్లులతో సరిపోలేలా చూసుకోండి.</li>",
+        voiceBtnTitle: "వాయిస్ సెర్చ్ (తెలుగులో మాట్లాడండి)",
         toastSwitched: "భాష తెలుగులోకి మార్చబడింది (Telugu Enabled)"
     }
 };
@@ -2137,6 +2302,8 @@ window.applyLanguage = function(lang) {
     if (searchIn) searchIn.placeholder = t.searchPlaceholder;
     const searchBtnTxt = document.getElementById('search-btn-text');
     if (searchBtnTxt) searchBtnTxt.textContent = t.searchBtn;
+    const voiceBtnEl = document.getElementById('voice-search-btn');
+    if (voiceBtnEl && t.voiceBtnTitle) voiceBtnEl.title = t.voiceBtnTitle;
     const grocH = document.getElementById('groceries-heading');
     if (grocH) grocH.textContent = t.ourGroceries;
 
