@@ -51,9 +51,10 @@
 
     <div class="container" id="admin-content">
         <!-- Admin Navigation Tabs -->
-        <div style="display: flex; gap: 15px; margin-bottom: 30px; border-bottom: 2px solid #eee; padding-bottom: 15px;">
-            <button id="tab-btn-store" onclick="switchTab('store')" style="background: var(--primary-forest, #2c3e50); flex: 1;">🛒 Store Management</button>
-            <button id="tab-btn-vault" onclick="switchTab('vault')" style="background: #ccc; color: #333; flex: 1;">🔐 Passwords Vault</button>
+        <div style="display: flex; gap: 15px; margin-bottom: 30px; border-bottom: 2px solid #eee; padding-bottom: 15px; flex-wrap: wrap;">
+            <button id="tab-btn-store" onclick="switchTab('store')" style="background: var(--primary-forest, #2c3e50); flex: 1; min-width: 170px;">🛒 Store Management</button>
+            <button id="tab-btn-vault" onclick="switchTab('vault')" style="background: #ccc; color: #333; flex: 1; min-width: 170px;">🔐 Passwords Vault</button>
+            <button id="tab-btn-circulars" onclick="switchTab('circulars')" style="background: #ccc; color: #333; flex: 1; min-width: 170px;">📋 Circulars &amp; Suggestions</button>
         </div>
         
         <!-- ========================= -->
@@ -191,6 +192,55 @@
                 </div>
             </div> <!-- End Vault Content -->
         </div> <!-- End Vault Tab -->
+
+        <!-- ========================= -->
+        <!-- CIRCULARS & SUGGESTIONS TAB -->
+        <!-- ========================= -->
+        <div id="tab-circulars" style="display: none;">
+            <div class="card" style="border-left: 5px solid #e74c3c; background: #fff5f5; color: #333;">
+                <h2 style="color: #c0392b; border-bottom-color: #f5c6cb;">⚠️ Official Inspection &amp; Fine Alert</h2>
+                <p style="line-height: 1.6; margin-bottom: 12px;">
+                    Inspection teams are checking merchants/traders and issuing fines to those who have not uploaded their stock details on the designated Government portals below. Make sure all Rice, Pulses, and Edible Oil stock entries are updated regularly.
+                </p>
+                <p style="line-height: 1.6; color: #555; font-size: 14px;">
+                    (తనిఖీ అధికారులు ప్రభుత్వ పోర్టల్స్‌లో బియ్యం, పప్పులు మరియు వంట నూనె స్టాక్ వివరాలు అప్‌లోడ్ చేయని వ్యాపారులకు జరిమానాలు విధిస్తున్నారు. దయచేసి క్రింది పోర్టల్స్‌లో సమయానికి స్టాక్ అప్‌లోడ్ చేయండి.)
+                </p>
+            </div>
+
+            <div class="card" style="border-left: 5px solid #f39c12;">
+                <h2>📋 Designated Stock Upload Portals</h2>
+
+                <div style="padding: 15px; border: 1px solid #eee; border-radius: 10px; margin-bottom: 15px;">
+                    <h3 style="margin-bottom: 6px; font-size: 17px;">🌾 భారత బియ్యము విక్రయాలు పోర్టల్ (Rice Stock &amp; Sales Portal)</h3>
+                    <p style="font-size: 14px; color: #666; margin-bottom: 10px;">https://foodstock.dfpd.gov.in/</p>
+                    <a href="https://foodstock.dfpd.gov.in/" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #27ae60; color: white; text-decoration: none; padding: 9px 16px; border-radius: 6px; font-weight: bold; font-size: 14px; margin-right: 8px;">Open Rice Portal ↗</a>
+                    <button type="button" onclick="copyAdminPortal('https://foodstock.dfpd.gov.in/')" style="background: #3498db; padding: 9px 14px; font-size: 13px;">Copy Link</button>
+                </div>
+
+                <div style="padding: 15px; border: 1px solid #eee; border-radius: 10px; margin-bottom: 15px;">
+                    <h3 style="margin-bottom: 6px; font-size: 17px;">🫘 భారత పప్పులు విక్రయాల పోర్టల్ (Pulses / Dals Sales Portal)</h3>
+                    <p style="font-size: 14px; color: #666; margin-bottom: 10px;">https://fcainfoweb.nic.in/psp/</p>
+                    <a href="https://fcainfoweb.nic.in/psp/" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #27ae60; color: white; text-decoration: none; padding: 9px 16px; border-radius: 6px; font-weight: bold; font-size: 14px; margin-right: 8px;">Open Pulses Portal ↗</a>
+                    <button type="button" onclick="copyAdminPortal('https://fcainfoweb.nic.in/psp/')" style="background: #3498db; padding: 9px 14px; font-size: 13px;">Copy Link</button>
+                </div>
+
+                <div style="padding: 15px; border: 1px solid #eee; border-radius: 10px;">
+                    <h3 style="margin-bottom: 6px; font-size: 17px;">🛢️ భారత Edible Oil విక్రయాల పోర్టల్ (Edible Oil Sales Portal)</h3>
+                    <p style="font-size: 14px; color: #666; margin-bottom: 10px;">https://evegoils.nic.in/WSP/</p>
+                    <a href="https://evegoils.nic.in/WSP/" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #27ae60; color: white; text-decoration: none; padding: 9px 16px; border-radius: 6px; font-weight: bold; font-size: 14px; margin-right: 8px;">Open Edible Oil Portal ↗</a>
+                    <button type="button" onclick="copyAdminPortal('https://evegoils.nic.in/WSP/')" style="background: #3498db; padding: 9px 14px; font-size: 13px;">Copy Link</button>
+                </div>
+            </div>
+
+            <div class="card" style="border-left: 5px solid #2ecc71;">
+                <h2>💡 Suggestions &amp; Compliance Checklist</h2>
+                <ul style="margin-left: 20px; line-height: 1.8; font-size: 14px;">
+                    <li>Upload closing stock quantities regularly on all applicable portals before inspection visits.</li>
+                    <li>Save screenshots or submission receipts after uploading stock details to show inspectors immediately.</li>
+                    <li>Verify that portal figures match physical godown/shop stock and GST/trade invoices.</li>
+                </ul>
+            </div>
+        </div> <!-- End Circulars Tab -->
     </div>
 
     <script>
@@ -348,22 +398,28 @@
             else { alert("Banner instantly updated on the live store!"); }
         };
 
-        window.switchTab = function(tabName) {
-            if (tabName === 'store') {
-                document.getElementById('tab-store').style.display = 'block';
-                document.getElementById('tab-vault').style.display = 'none';
-                document.getElementById('tab-btn-store').style.background = '#2c3e50';
-                document.getElementById('tab-btn-store').style.color = 'white';
-                document.getElementById('tab-btn-vault').style.background = '#ccc';
-                document.getElementById('tab-btn-vault').style.color = '#333';
+        window.copyAdminPortal = function(url) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => alert('Copied: ' + url));
             } else {
-                document.getElementById('tab-store').style.display = 'none';
-                document.getElementById('tab-vault').style.display = 'block';
-                document.getElementById('tab-btn-vault').style.background = '#3498db';
-                document.getElementById('tab-btn-vault').style.color = 'white';
-                document.getElementById('tab-btn-store').style.background = '#ccc';
-                document.getElementById('tab-btn-store').style.color = '#333';
+                alert('Portal URL: ' + url);
             }
+        };
+
+        window.switchTab = function(tabName) {
+            const tabs = {
+                store: { el: document.getElementById('tab-store'), btn: document.getElementById('tab-btn-store'), color: '#2c3e50' },
+                vault: { el: document.getElementById('tab-vault'), btn: document.getElementById('tab-btn-vault'), color: '#3498db' },
+                circulars: { el: document.getElementById('tab-circulars'), btn: document.getElementById('tab-btn-circulars'), color: '#f39c12' }
+            };
+            Object.keys(tabs).forEach(key => {
+                const isActive = (key === tabName);
+                if (tabs[key].el) tabs[key].el.style.display = isActive ? 'block' : 'none';
+                if (tabs[key].btn) {
+                    tabs[key].btn.style.background = isActive ? tabs[key].color : '#ccc';
+                    tabs[key].btn.style.color = isActive ? 'white' : '#333';
+                }
+            });
         };
 
         const vaultTogglePwd = document.getElementById('vault-toggle-pwd');

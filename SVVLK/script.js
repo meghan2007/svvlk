@@ -35,17 +35,17 @@ const supabaseClient = window.supabase.createClient(
 // ===============================
 // MAINTENANCE MODE CHECK
 // ===============================
+window.customAdminBannerText = "";
+
 async function checkMaintenanceMode() {
     try {
         const { data } = await supabaseClient.from('store_settings').select('*').eq('id', 1).single();
         if (data) {
             if (data.banner_text && data.banner_text.trim() !== "") {
+                window.customAdminBannerText = data.banner_text.trim();
                 const bContainer = document.getElementById('store-banner-container');
-                const bText = document.getElementById('store-banner-text');
-                if (bContainer && bText) {
-                    bText.innerText = "🚀 " + data.banner_text + " 🚀";
-                    bContainer.style.display = 'block';
-                }
+                if (bContainer) bContainer.style.display = 'block';
+                if (typeof applyLanguage === 'function') applyLanguage(currentLang);
             }
             
             if (data.maintenance_mode) {
@@ -1891,6 +1891,16 @@ const TRANSLATIONS = {
         viewMyOrders: "📦 View My Orders",
         myFavorites: "❤️ My Favorites",
         noFavorites: "No favorites saved yet.",
+        circularsBtn: "Circulars",
+        circularsModalHeading: "📋 Circulars & Suggestions",
+        circularsBanner: "⚠️ IMPORTANT NOTICE: Inspection teams are imposing fines on traders who have not uploaded Rice, Pulses & Edible Oil stock in designated Govt portals. Tap here to view Circulars & Portal Links ⚠️",
+        circularsAlertTitle: "⚠️ Inspection & Penalty Alert",
+        circularsAlertDesc: "Officials are conducting inspections and imposing fines on merchants/traders who have not uploaded their Rice, Pulses, and Edible Oil stock details in the designated Government portals below. Please ensure stock is uploaded on time.",
+        portalRiceTitle: "Rice Stock & Sales Portal (భారత బియ్యము విక్రయాలు పోర్టల్)",
+        portalPulsesTitle: "Pulses / Dals Sales Portal (భారత పప్పులు విక్రయాల పోర్టల్)",
+        portalOilTitle: "Edible Oil Sales Portal (భారత Edible Oil విక్రయాల పోర్టల్)",
+        circularsTipsTitle: "💡 Suggestions to Avoid Fines:",
+        circularsTipsHtml: "<li>Upload your closing stock regularly on all applicable portals above before any inspection.</li><li>Save a screenshot or acknowledgement receipt after submitting stock data for quick verification.</li><li>Ensure both wholesale and retail trade stock records match your physical inventory and invoices.</li>",
         toastSwitched: "Language switched to English"
     },
     te: {
@@ -1948,6 +1958,16 @@ const TRANSLATIONS = {
         viewMyOrders: "📦 నా ఆర్డర్లను చూడండి",
         myFavorites: "❤️ నా ఇష్టమైనవి",
         noFavorites: "ఇంకా ఏవీ జోడించలేదు.",
+        circularsBtn: "సర్క్యులర్స్",
+        circularsModalHeading: "📋 సర్క్యులర్స్ & సూచనలు (Circulars & Suggestions)",
+        circularsBanner: "⚠️ ముఖ్య గమనిక: ప్రభుత్వ పోర్టల్స్‌లో బియ్యం, పప్పులు మరియు వంట నూనె స్టాక్ వివరాలు అప్‌లోడ్ చేయని వ్యాపారులకు తనిఖీ అధికారులు జరిమానాలు విధిస్తున్నారు. పోర్టల్స్ చూడటానికి ఇక్కడ క్లిక్ చేయండి ⚠️",
+        circularsAlertTitle: "⚠️ తనిఖీ మరియు జరిమానా హెచ్చరిక",
+        circularsAlertDesc: "ప్రభుత్వం నిర్దేశించిన పోర్టల్స్‌లో బియ్యం, పప్పులు మరియు వంట నూనె స్టాక్ వివరాలు అప్‌లోడ్ చేయని వ్యాపారులకు తనిఖీ అధికారులు జరిమానాలు విధిస్తున్నారు. కావున దయచేసి క్రింది పోర్టల్స్‌లో సమయానికి స్టాక్ వివరాలు అప్‌లోడ్ చేయండి.",
+        portalRiceTitle: "భారత బియ్యము విక్రయాలు పోర్టల్ (Rice Portal)",
+        portalPulsesTitle: "భారత పప్పులు విక్రయాల పోర్టల్ (Pulses Portal)",
+        portalOilTitle: "భారత Edible Oil విక్రయాల పోర్టల్ (Edible Oil Portal)",
+        circularsTipsTitle: "💡 జరిమానాలను నివారించేందుకు సూచనలు:",
+        circularsTipsHtml: "<li>తనిఖీలు జరగకముందే సంబంధిత ప్రభుత్వ పోర్టల్స్‌లో మీ స్టాక్ వివరాలను క్రమం తప్పకుండా అప్‌లోడ్ చేయండి.</li><li>వివరాలు సబ్మిట్ చేసిన తర్వాత స్క్రీన్‌షాట్ లేదా రసీదును భద్రపరచుకోండి.</li><li>హోల్‌సేల్ మరియు రిటైల్ స్టాక్ రికార్డులు మీ అసలు సరుకు మరియు బిల్లులతో సరిపోలేలా చూసుకోండి.</li>",
         toastSwitched: "భాష తెలుగులోకి మార్చబడింది (Telugu Enabled)"
     }
 };
@@ -2155,7 +2175,7 @@ window.applyLanguage = function(lang) {
     const placeOrdTxt = document.getElementById('place-order-text');
     if (placeOrdTxt) placeOrdTxt.textContent = t.placeOrder;
 
-    // 9. Quick View Modal & Favorites Modal
+    // 9. Quick View Modal & Favorites Modal & Circulars
     const pmAddBtn = document.getElementById('pm-add-btn');
     if (pmAddBtn) pmAddBtn.textContent = t.addToCart;
     const favHeading = document.getElementById('favorites-heading');
@@ -2163,6 +2183,33 @@ window.applyLanguage = function(lang) {
     if (typeof renderFavorites === 'function' && favModal && favModal.style.display === 'flex') {
         renderFavorites();
     }
+
+    const circBtnText = document.getElementById('circulars-btn-text');
+    if (circBtnText && t.circularsBtn) circBtnText.textContent = t.circularsBtn;
+    const footerCircLink = document.getElementById('footer-circulars-link');
+    if (footerCircLink && t.circularsModalHeading) footerCircLink.textContent = t.circularsModalHeading;
+    const bText = document.getElementById('store-banner-text');
+    if (bText && t.circularsBanner) {
+        bText.innerText = window.customAdminBannerText
+            ? ("🚀 " + window.customAdminBannerText + " 🚀   |   " + t.circularsBanner)
+            : t.circularsBanner;
+    }
+    const circModalH = document.getElementById('circulars-modal-heading');
+    if (circModalH && t.circularsModalHeading) circModalH.textContent = t.circularsModalHeading;
+    const circAlertT = document.getElementById('circulars-alert-title');
+    if (circAlertT && t.circularsAlertTitle) circAlertT.textContent = t.circularsAlertTitle;
+    const circAlertD = document.getElementById('circulars-alert-desc');
+    if (circAlertD && t.circularsAlertDesc) circAlertD.textContent = t.circularsAlertDesc;
+    const pRiceT = document.getElementById('portal-rice-title');
+    if (pRiceT && t.portalRiceTitle) pRiceT.textContent = t.portalRiceTitle;
+    const pPulsesT = document.getElementById('portal-pulses-title');
+    if (pPulsesT && t.portalPulsesTitle) pPulsesT.textContent = t.portalPulsesTitle;
+    const pOilT = document.getElementById('portal-oil-title');
+    if (pOilT && t.portalOilTitle) pOilT.textContent = t.portalOilTitle;
+    const circTipsT = document.getElementById('circulars-tips-title');
+    if (circTipsT && t.circularsTipsTitle) circTipsT.textContent = t.circularsTipsTitle;
+    const circTipsL = document.getElementById('circulars-tips-list');
+    if (circTipsL && t.circularsTipsHtml) circTipsL.innerHTML = t.circularsTipsHtml;
 
     // 10. Update product cards in catalog dynamically
     const cards = document.querySelectorAll('.product-card');
@@ -2236,3 +2283,39 @@ setTimeout(() => {
     }
     applyLanguage(currentLang);
 }, 300);
+
+// ===============================
+// CIRCULARS & SUGGESTIONS MODAL
+// ===============================
+window.openCircularsModal = function() {
+    const modal = document.getElementById('circulars-modal');
+    if (modal) modal.style.display = 'flex';
+};
+
+window.closeCircularsModal = function() {
+    const modal = document.getElementById('circulars-modal');
+    if (modal) modal.style.display = 'none';
+};
+
+window.copyPortalUrl = function(url) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+            if (typeof showToast === 'function') showToast('Portal link copied: ' + url, 'success');
+        }).catch(() => {});
+    } else {
+        const tmp = document.createElement('input');
+        tmp.value = url;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        tmp.remove();
+        if (typeof showToast === 'function') showToast('Portal link copied: ' + url, 'success');
+    }
+};
+
+document.addEventListener('click', (e) => {
+    const modal = document.getElementById('circulars-modal');
+    if (modal && e.target === modal) {
+        modal.style.display = 'none';
+    }
+});
