@@ -11,6 +11,7 @@
     --border-soft: rgba(0, 82, 255, 0.15);
     --card-bg: #FFFFFF;
     --shadow-base: 0 10px 30px rgba(0, 82, 255, 0.05);
+    --shadow-soft: 0 8px 24px rgba(0, 82, 255, 0.08);
     --shadow-gloss: inset 0 2px 0 rgba(255,255,255,0.7), 0 15px 35px rgba(0, 82, 255,0.1);
     
     --font-heading: 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: 1px;
@@ -28,6 +29,7 @@ body.dark-mode {
     --border-soft: rgba(0, 255, 157, 0.25);
     --card-bg: rgba(15, 23, 42, 0.85);
     --shadow-base: 0 0 25px rgba(0, 255, 157, 0.15);
+    --shadow-soft: 0 8px 24px rgba(0, 255, 157, 0.15);
 }
 
 * {
@@ -812,7 +814,7 @@ body.dark-mode .success-card {
     transition: color 0.3s;
 }
 #close-auth:hover {
-    color: var(--dark);
+    color: var(--text-dark);
 }
 #auth-form input {
     width: 100%;
@@ -823,7 +825,7 @@ body.dark-mode .success-card {
     font-size: 16px;
     box-sizing: border-box;
     background: var(--bg-cream);
-    color: var(--text-main);
+    color: var(--text-dark);
 }
 #auth-form button {
     width: 100%;
@@ -855,7 +857,7 @@ body.dark-mode .success-card {
 }
 .toast {
     background: var(--card-bg);
-    color: var(--text-main);
+    color: var(--text-dark);
     padding: 15px 25px;
     border-radius: 12px;
     box-shadow: 0 10px 40px rgba(0,0,0,0.2);
@@ -959,11 +961,6 @@ body.dark-mode header {
 }
 
 
-body.dark-mode 
-body.dark-mode button:hover {
-    box-shadow: 0 0 20px rgba(0, 255, 157, 0.6);
-}
-
 button {
     border-radius: 8px;
     text-transform: uppercase;
@@ -978,7 +975,6 @@ button:hover {
     transform: scale(1.02);
 }
 
-body.dark-mode 
 body.dark-mode button:hover {
     box-shadow: 0 0 20px rgba(0, 255, 157, 0.6);
 }
@@ -1295,4 +1291,28 @@ body.dark-mode .lang-toggle-btn:hover {
 }
 body.dark-mode .telugu-subname {
     color: #00FF9D;
+}
+
+.fav-item-card {
+    border: 1px solid var(--border-soft);
+    background: var(--bg-cream);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    position: relative;
+}
+.fav-add-cart-btn {
+    background: var(--accent-gold);
+    color: #ffffff;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    transition: 0.2s;
+}
+body.dark-mode .fav-add-cart-btn {
+    color: #06090F;
 }

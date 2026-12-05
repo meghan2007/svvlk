@@ -639,14 +639,14 @@ async function loadProducts() {
             }
 
             // Check if this product is in favorites
-            const favs = JSON.parse(localStorage.getItem('svvlk-favorites')) || [];
+            const favs = Array.isArray(favorites) ? favorites : [];
             const isFav = favs.some(f => f.name === product.name && f.brand === product.brand && f.size === product.size);
             const heartStyle = isFav ? "color: #e74c3c; font-variation-settings: 'FILL' 1;" : "color: #ccc;";
 
             card.innerHTML = 
                 '<div style="position: relative;">' +
-                    '<img src="' + (product.image_url || 'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=400&q=80') + '" alt="' + product.name + '" class="product-image">' +
-                    '<div class="fav-btn" data-brand="' + product.brand + '" data-name="' + product.name + '" data-size="' + product.size + '" data-price="' + product.price + '" data-img="' + (product.image_url || '') + '" style="position: absolute; top: 10px; right: 10px; background: white; border-radius: 50%; width: 32px; height: 32px; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2); ' + heartStyle + ' font-size: 18px; transition: 0.2s;">' + (isFav ? "❤️" : "🤍") + '</div>' +
+                    '<img src="' + escapeHTML(product.image_url || 'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=400&q=80') + '" alt="' + escapeHTML(product.name) + '" class="product-image">' +
+                    '<div class="fav-btn" data-brand="' + escapeHTML(product.brand) + '" data-name="' + escapeHTML(product.name) + '" data-size="' + escapeHTML(product.size) + '" data-price="' + escapeHTML(String(product.price)) + '" data-img="' + escapeHTML(product.image_url || '') + '" style="position: absolute; top: 10px; right: 10px; background: white; border-radius: 50%; width: 32px; height: 32px; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2); ' + heartStyle + ' font-size: 18px; transition: 0.2s;">' + (isFav ? "❤️" : "🤍") + '</div>' +
                 '</div>' +
                 '<h3 class="product-title">' + product.brand + '</h3>' +
                 '<p>' + product.name + ' - ' + product.size + '</p>' +
@@ -1320,7 +1320,15 @@ const favModal = document.getElementById('favorites-modal');
 const closeFavModal = document.getElementById('close-favorites');
 const favListContainer = document.getElementById('favorites-list-container');
 
-let favorites = JSON.parse(localStorage.getItem('svvlk-favorites')) || [];
+let favorites = [];
+try {
+    favorites = JSON.parse(localStorage.getItem('svvlk-favorites')) || [];
+    if (!Array.isArray(favorites)) favorites = [];
+} catch (e) {
+    console.error("Favorites parsing error, resetting favorites");
+    localStorage.removeItem('svvlk-favorites');
+    favorites = [];
+}
 
 function updateFavCount() {
     if (favCount) {
@@ -1336,59 +1344,82 @@ function saveFavorites() {
 function renderFavorites() {
     if (!favListContainer) return;
     favListContainer.innerHTML = '';
+    const t = (typeof TRANSLATIONS !== 'undefined' && typeof currentLang !== 'undefined' && TRANSLATIONS[currentLang])
+        ? TRANSLATIONS[currentLang]
+        : { noFavorites: 'No favorites saved yet. Click the heart icon on products to save them for later!', addToCart: 'Add to Cart' };
     
     if (favorites.length === 0) {
-        favListContainer.innerHTML = '<p style="color: var(--text-muted); font-style: italic;">No favorites saved yet. Click the heart icon on products to save them for later!</p>';
+        favListContainer.innerHTML = '<p style="color: var(--text-muted); font-style: italic;">' + escapeHTML(t.noFavorites) + '</p>';
         return;
     }
 
+    const fallbackImg = 'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=400&q=80';
+
     favorites.forEach((item, index) => {
         const card = document.createElement('div');
-        card.style = 'border: 1px solid #eee; border-radius: 8px; padding: 10px; text-align: center; position: relative;';
+        card.className = 'fav-item-card';
+        const safeBrand = escapeHTML(item.brand || '');
+        const safeName = escapeHTML(item.name || '');
+        const safeSize = escapeHTML(item.size || '');
+        const safeImg = escapeHTML(item.img || fallbackImg);
         
         card.innerHTML = 
-            '<div onclick="removeFavorite(' + index + ')" style="position: absolute; top: 5px; right: 5px; cursor: pointer; color: #e74c3c; font-size: 18px;">✖</div>' +
-            '<img src="' + (item.img || 'https://via.placeholder.com/400?text=SVVLK') + '" style="width: 100%; height: 100px; object-fit: cover; border-radius: 6px; margin-bottom: 10px;">' +
-            '<h4 style="font-size: 13px; margin: 0 0 5px 0; color: var(--text-dark);">' + item.brand + ' ' + item.name + '</h4>' +
-            '<p style="font-size: 12px; color: var(--text-muted); margin: 0 0 5px 0;">' + item.size + '</p>' +
-            '<p style="font-size: 14px; font-weight: bold; color: var(--accent-gold); margin: 0 0 10px 0;">₹' + Number(item.price).toLocaleString('en-IN') + '</p>' +
-            '<button onclick="addFavToCart(' + index + ')" style="background: var(--primary-forest); color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; width: 100%;">Add to Cart</button>';
+            '<div onclick="removeFavorite(' + index + ')" title="Remove" style="position: absolute; top: 6px; right: 8px; cursor: pointer; color: #e74c3c; font-size: 16px; font-weight: bold;">✖</div>' +
+            '<img src="' + safeImg + '" onerror="this.src=\'' + fallbackImg + '\'" alt="' + safeName + '" style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px; margin-bottom: 10px;">' +
+            '<h4 style="font-size: 13px; margin: 0 0 5px 0; color: var(--text-dark);">' + safeBrand + ' ' + safeName + '</h4>' +
+            '<p style="font-size: 12px; color: var(--text-muted); margin: 0 0 5px 0;">' + safeSize + '</p>' +
+            '<p style="font-size: 14px; font-weight: bold; color: var(--accent-gold); margin: 0 0 10px 0;">₹' + Number(item.price || 0).toLocaleString('en-IN') + '</p>' +
+            '<button onclick="addFavToCart(' + index + ')" class="fav-add-cart-btn">' + escapeHTML(t.addToCart) + '</button>';
         
         favListContainer.appendChild(card);
     });
 }
 
 window.removeFavorite = function(index) {
+    const removed = favorites[index];
     favorites.splice(index, 1);
     saveFavorites();
     renderFavorites();
-    // Re-render products to update heart icons
-    if (typeof loadProducts === 'function') loadProducts();
+    // Update matching heart icons in product grid without resetting active filters
+    if (removed) {
+        document.querySelectorAll('.fav-btn').forEach(btn => {
+            if (btn.dataset.name === removed.name && btn.dataset.brand === removed.brand && btn.dataset.size === removed.size) {
+                btn.innerHTML = '🤍';
+                btn.style.color = '#ccc';
+            }
+        });
+    }
 };
 
 window.addFavToCart = function(index) {
     const item = favorites[index];
+    if (!item) return;
+    const price = Number(item.price);
+    if (!price || price <= 0) {
+        showToast("Price not added for this product yet.", "warning");
+        return;
+    }
     const productId = item.name + '-' + item.brand + '-' + item.size;
     const existingProduct = cart.find(i => i.id === productId);
 
     if (existingProduct) {
         existingProduct.quantity++;
     } else {
-        cart.push({ id: productId, name: item.name, brand: item.brand, size: item.size, price: item.price, quantity: 1 });
+        cart.push({ id: productId, name: item.name, brand: item.brand, size: item.size, price: price, quantity: 1 });
     }
 
     updateCart();
     showToast(item.brand + ' ' + item.name + ' added to cart!', 'success');
 };
 
-if (favIcon) {
+if (favIcon && favModal) {
     favIcon.addEventListener('click', () => {
         renderFavorites();
         favModal.style.display = 'flex';
     });
 }
 
-if (closeFavModal) {
+if (closeFavModal && favModal) {
     closeFavModal.addEventListener('click', () => {
         favModal.style.display = 'none';
     });
@@ -1431,6 +1462,9 @@ document.addEventListener('click', (e) => {
         }
         
         saveFavorites();
+        if (favModal && favModal.style.display === 'flex') {
+            renderFavorites();
+        }
     }
 });
 
@@ -2121,9 +2155,14 @@ window.applyLanguage = function(lang) {
     const placeOrdTxt = document.getElementById('place-order-text');
     if (placeOrdTxt) placeOrdTxt.textContent = t.placeOrder;
 
-    // 9. Quick View Modal Button
+    // 9. Quick View Modal & Favorites Modal
     const pmAddBtn = document.getElementById('pm-add-btn');
     if (pmAddBtn) pmAddBtn.textContent = t.addToCart;
+    const favHeading = document.getElementById('favorites-heading');
+    if (favHeading) favHeading.textContent = t.myFavorites;
+    if (typeof renderFavorites === 'function' && favModal && favModal.style.display === 'flex') {
+        renderFavorites();
+    }
 
     // 10. Update product cards in catalog dynamically
     const cards = document.querySelectorAll('.product-card');
