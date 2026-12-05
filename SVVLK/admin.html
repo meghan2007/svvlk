@@ -109,6 +109,8 @@
                         <option value="rice">Rice</option>
                         <option value="oils">Oils</option>
                         <option value="dals">Dals</option>
+                        <option value="salt">Salt</option>
+                        <option value="tamarind">Tamarind</option>
                         <option value="dry_fruits">Dry Fruits</option>
                         <option value="millets">Millets</option>
                         <option value="spices">Spices & Powders</option>
@@ -153,7 +155,7 @@
                             </tr>
                         </thead>
                         <tbody id="orders-table-body">
-                            <tr><td colspan="5">Loading orders...</td></tr>
+                            <tr><td colspan="6">Loading orders...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -168,12 +170,13 @@
             <div class="card" id="vault-lock-screen" style="border-left: 5px solid #e74c3c; text-align: center; max-width: 500px; margin: 0 auto;">
                 <h2 style="color: #e74c3c; margin-bottom: 10px;">Vault Locked</h2>
                 <p style="color: #666; margin-bottom: 20px;">Enter the Master Password to access customer credentials.</p>
-                <div style="position: relative; width: 100%; max-width: 300px; margin: 0 auto 15px auto;">
-                    <input type="password" id="vault-master-pwd" placeholder="Master Password" style="width: 100%; padding: 12px; padding-right: 40px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box;">
-                    <span id="vault-toggle-pwd" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #666; user-select: none; display: flex; align-items: center; justify-content: center;" title="Show Password"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
-                </div>
-                <br>
-                <button onclick="unlockVault()" style="background: #e74c3c; color: white; padding: 12px 25px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer;">Unlock Vault</button>
+                <form id="vault-unlock-form" onsubmit="event.preventDefault(); unlockVault();" style="display: block;">
+                    <div style="position: relative; width: 100%; max-width: 300px; margin: 0 auto 15px auto;">
+                        <input type="password" id="vault-master-pwd" placeholder="Master Password" autocomplete="off" style="width: 100%; padding: 12px; padding-right: 40px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box;">
+                        <span id="vault-toggle-pwd" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #666; user-select: none; display: flex; align-items: center; justify-content: center;" title="Show Password"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
+                    </div>
+                    <button type="submit" style="background: #e74c3c; color: white; padding: 12px 25px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer;">Unlock Vault</button>
+                </form>
             </div>
 
             <!-- Password Vault Content (Hidden initially) -->
@@ -223,7 +226,7 @@
             };
             const { error } = await supabaseClient.from('products').insert([newProduct]);
             if (error) { alert("Error adding product: " + error.message); btn.textContent = "Upload Product to Database"; } 
-            else { alert("Product Added Successfully!"); e.target.reset(); btn.textContent = "Upload Product to Database"; }
+            else { alert("Product Added Successfully!"); e.target.reset(); btn.textContent = "Upload Product to Database"; loadInventory(); }
         });
 
         async function loadInventory() {
@@ -254,7 +257,7 @@
         async function loadOrders() {
             const { data, error } = await supabaseClient.from('orders').select('*').order('created_at', { ascending: false });
             const tbody = document.getElementById('orders-table-body');
-            if (error || !data) { tbody.innerHTML = "<tr><td colspan='5'>Error loading orders</td></tr>"; return; }
+            if (error || !data) { tbody.innerHTML = "<tr><td colspan='6'>Error loading orders</td></tr>"; return; }
             let totalRevenue = 0;
             data.forEach(o => { if (o.status !== 'Cancelled') totalRevenue += Number(o.total_amount || 0); });
             document.getElementById('total-revenue').innerText = '₹' + totalRevenue.toLocaleString('en-IN');
@@ -286,7 +289,7 @@
 
         let currentMaintenanceState = false;
         async function loadSettings() {
-            supabaseClient.from('store_settings').select('maintenance_mode').eq('id', 1).single().then(({data}) => {
+            supabaseClient.from('store_settings').select('*').eq('id', 1).single().then(({data}) => {
                 if (data) {
                     currentMaintenanceState = data.maintenance_mode;
                     if (data.banner_text) {
@@ -363,22 +366,39 @@
             }
         };
 
-        const darkModeToggle = document.getElementById('dark-mode-toggle');
-        if (localStorage.getItem('dark-mode') === 'enabled') {
-            document.body.classList.add('dark-mode');
-            darkModeToggle.textContent = '☀️';
+        const vaultTogglePwd = document.getElementById('vault-toggle-pwd');
+        if (vaultTogglePwd) {
+            vaultTogglePwd.addEventListener('click', () => {
+                const pwdInput = document.getElementById('vault-master-pwd');
+                if (!pwdInput) return;
+                if (pwdInput.type === 'password') {
+                    pwdInput.type = 'text';
+                    vaultTogglePwd.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+                } else {
+                    pwdInput.type = 'password';
+                    vaultTogglePwd.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+                }
+            });
         }
-        darkModeToggle.addEventListener('click', (e) => {
-            e.preventDefault();
-            document.body.classList.toggle('dark-mode');
-            if (document.body.classList.contains('dark-mode')) {
-                localStorage.setItem('dark-mode', 'enabled');
+
+        const darkModeToggle = document.getElementById('dark-mode-toggle');
+        if (darkModeToggle) {
+            if (localStorage.getItem('dark-mode') === 'enabled') {
+                document.body.classList.add('dark-mode');
                 darkModeToggle.textContent = '☀️';
-            } else {
-                localStorage.setItem('dark-mode', 'disabled');
-                darkModeToggle.textContent = '🌙';
             }
-        });
+            darkModeToggle.addEventListener('click', (e) => {
+                e.preventDefault();
+                document.body.classList.toggle('dark-mode');
+                if (document.body.classList.contains('dark-mode')) {
+                    localStorage.setItem('dark-mode', 'enabled');
+                    darkModeToggle.textContent = '☀️';
+                } else {
+                    localStorage.setItem('dark-mode', 'disabled');
+                    darkModeToggle.textContent = '🌙';
+                }
+            });
+        }
 
         checkAdmin();
         loadRequests();

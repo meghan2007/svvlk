@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'svvlk-store-v2';
+const CACHE_NAME = 'svvlk-store-v3';
 const ASSETS = [
   '/',
   '/index.html',
@@ -8,7 +8,7 @@ const ASSETS = [
 
 // Install Event
 self.addEventListener('install', (e) => {
-  self.skipWaiting(); // Force the waiting service worker to become the active service worker
+  self.skipWaiting();
   e.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
@@ -28,20 +28,36 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
-// Fetch Event (Network First Strategy)
+// Fetch Event (Network First Strategy for same-origin GET requests)
 self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || !e.request.url.startsWith('http')) {
+    return;
+  }
+
+  const reqUrl = new URL(e.request.url);
+  if (reqUrl.origin !== self.location.origin) {
+    return;
+  }
+
   e.respondWith(
     fetch(e.request)
       .then((networkResponse) => {
-        // If network fetch is successful, update cache and return it
-        return caches.open(CACHE_NAME).then((cache) => {
-          cache.put(e.request, networkResponse.clone());
-          return networkResponse;
-        });
+        if (networkResponse && networkResponse.status === 200) {
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(e.request, responseClone);
+          });
+        }
+        return networkResponse;
       })
       .catch(() => {
-        // If network fails (offline), return from cache
-        return caches.match(e.request);
+        return caches.match(e.request).then((cached) => {
+          if (cached) return cached;
+          if (e.request.mode === 'navigate') {
+            return caches.match('/index.html');
+          }
+          return Response.error();
+        });
       })
   );
 });

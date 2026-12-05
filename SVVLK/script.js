@@ -1,4 +1,4 @@
-﻿// ===============================
+// ===============================
 // SPLASH SCREEN LOGIC
 // ===============================
 document.addEventListener("DOMContentLoaded", () => {
@@ -145,7 +145,9 @@ function saveCart() {
 // ADD TO CART
 // ===============================
 
-document.getElementById('products-list').addEventListener('click', function(event) {
+const productsListEl = document.getElementById('products-list');
+if (productsListEl) {
+productsListEl.addEventListener('click', function(event) {
     if (event.target.classList.contains('add-to-cart')) {
         const productCard = event.target.closest(".product-card");
         const name = productCard.dataset.name;
@@ -171,6 +173,7 @@ document.getElementById('products-list').addEventListener('click', function(even
         showToast(brand + " " + name + " added to cart!", "success");
     }
 });
+}
 
 
 // ===============================
@@ -182,6 +185,7 @@ function updateCart() {
     const cartItems = document.getElementById("cart-items");
     const cartCount = document.getElementById("cart-count");
     const cartTotal = document.getElementById("cart-total");
+    if (!cartItems || !cartCount || !cartTotal) return;
 
     cartItems.innerHTML = "";
 
@@ -233,7 +237,7 @@ function updateCart() {
             <div>
 
                 <button onclick="decreaseQuantity(${index})">
-                    âˆ’
+                    −
                 </button>
 
                 <span>
@@ -356,6 +360,7 @@ if (searchInput) {
 
 
 function searchProducts() {
+    if (!searchInput) return;
 
     const searchText =
         searchInput.value.toLowerCase().trim();
@@ -805,10 +810,14 @@ async function updateAuthState() {
         // Auto-fill checkout form
         supabaseClient.from("profiles").select("*").eq("id", currentUser.id).maybeSingle().then(({data}) => {
             if (data) {
-                document.getElementById("customer-name").value = data.full_name || "";
-                document.getElementById("customer-phone").value = data.phone || "";
-                document.getElementById("customer-address").value = data.address || "";
-                document.getElementById("customer-city").value = data.city || "";
+                const cName = document.getElementById("customer-name");
+                const cPhone = document.getElementById("customer-phone");
+                const cAddress = document.getElementById("customer-address");
+                const cCity = document.getElementById("customer-city");
+                if (cName) cName.value = data.full_name || "";
+                if (cPhone) cPhone.value = data.phone || "";
+                if (cAddress) cAddress.value = data.address || "";
+                if (cCity) cCity.value = data.city || "";
             }
         });
         
@@ -821,11 +830,18 @@ async function updateAuthState() {
                 nameInput.value = currentUser.email.split('@')[0];
             }
         }
+        if (typeof applyLanguage === 'function') applyLanguage(currentLang);
     } else {
+        const storeContent = document.getElementById("store-content");
+        const loginGate = document.getElementById("login-gate");
+        if (storeContent && loginGate) {
+            storeContent.style.display = "none";
+            loginGate.style.display = "flex";
+        }
+        const profBtn = document.getElementById("my-profile-btn");
+        if (profBtn) profBtn.style.display = "none";
         if (loginBtn) loginBtn.innerHTML = "Login";
-        
-        
-        // Clear auto-filled name on logout if we want, but usually it's fine to leave it.
+        if (typeof applyLanguage === 'function') applyLanguage(currentLang);
     }
 }
 
@@ -1138,37 +1154,57 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 window.openProductModal = function(product) {
-    document.getElementById('pm-image').src = product.image_url || 'https://via.placeholder.com/400?text=SVVLK';
-    document.getElementById('pm-brand').innerText = product.brand;
-    document.getElementById('pm-title').innerText = product.name;
-    document.getElementById('pm-size').innerText = product.size;
-    document.getElementById('pm-price').innerText = '₹' + product.price;
+    const pmImg = document.getElementById('pm-image');
+    const pmBrand = document.getElementById('pm-brand');
+    const pmTitle = document.getElementById('pm-title');
+    const pmSize = document.getElementById('pm-size');
+    const pmPrice = document.getElementById('pm-price');
+    const pmModal = document.getElementById('product-modal');
+    if (pmImg) pmImg.src = product.image_url || 'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=400&q=80';
+    if (pmBrand) pmBrand.innerText = product.brand;
+    if (pmTitle) {
+        const teName = (typeof currentLang !== 'undefined' && currentLang === 'te' && typeof getTeluguProductName === 'function')
+            ? getTeluguProductName(product.name, product.brand, product.category)
+            : '';
+        pmTitle.innerText = teName ? `${product.name} (${teName})` : product.name;
+    }
+    if (pmSize) pmSize.innerText = product.size;
+    if (pmPrice) pmPrice.innerText = Number(product.price).toLocaleString("en-IN");
     
     const btn = document.getElementById('pm-add-btn');
-    btn.onclick = () => {
-        // Find existing cart logic or just add directly
-        const cartItem = cart.find(i => i.name === product.name && i.size === product.size);
-        if (cartItem) {
-            cartItem.quantity++;
-        } else {
-            cart.push({
-                name: product.name,
-                brand: product.brand,
-                size: product.size,
-                price: Number(product.price),
-                quantity: 1
-            });
-        }
-        updateCart();
-        showToast(product.name + " added to cart", "success");
-        closeProductModal();
-    };
+    if (btn) {
+        btn.onclick = () => {
+            const price = Number(product.price);
+            if (price <= 0) {
+                showToast("Price not added for this product yet.", "warning");
+                return;
+            }
+            const productId = product.name + "-" + product.brand + "-" + product.size;
+            const cartItem = cart.find(i => i.id === productId || (i.name === product.name && i.brand === product.brand && i.size === product.size));
+            if (cartItem) {
+                cartItem.quantity++;
+            } else {
+                cart.push({
+                    id: productId,
+                    name: product.name,
+                    brand: product.brand,
+                    size: product.size,
+                    price: price,
+                    quantity: 1
+                });
+            }
+            updateCart();
+            showToast(product.brand + " " + product.name + " added to cart", "success");
+            closeProductModal();
+        };
+    }
     
-    document.getElementById('product-modal').style.display = 'flex';
+    if (pmModal) pmModal.style.display = 'flex';
 };
 
 window.closeProductModal = function() {
-    document.getElementById('product-modal').style.display = 'none';
+    const pmModal = document.getElementById('product-modal');
+    if (pmModal) pmModal.style.display = 'none';
 };
 // ===============================
 // PWA INSTALL BANNER
@@ -1272,17 +1308,7 @@ if (productModal) {
     });
 }
 
-// Override the existing openProductModal to ensure it displays the modal
-const originalOpenProductModal = window.openProductModal;
-window.openProductModal = function(product) {
-    if (originalOpenProductModal) {
-        originalOpenProductModal(product); // Call original to set data
-    }
-    // Now explicitly show it
-    if (productModal) {
-        productModal.style.display = 'flex';
-    }
-};
+// Close when clicking outside product modal (openProductModal already sets display = 'flex')
 
 
 // ===============================
@@ -1399,7 +1425,7 @@ document.addEventListener('click', (e) => {
         } else {
             // Add
             favorites.push({ brand, name, size, price, img });
-            favBtn.innerHTML = 'â¤ï¸';
+            favBtn.innerHTML = '❤️';
             favBtn.style.color = '#e74c3c';
             showToast('Added to favorites!', 'success');
         }
@@ -1637,51 +1663,84 @@ document.addEventListener('DOMContentLoaded', () => {
 // =========================================
 // SCI-FI UI SOUND EFFECTS (Web Audio API)
 // =========================================
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let audioCtx = null;
+let userHasInteracted = false;
+
+['pointerdown', 'keydown', 'touchstart', 'click'].forEach(evt => {
+    window.addEventListener(evt, () => {
+        userHasInteracted = true;
+    }, { once: true, passive: true });
+});
+
+function getAudioContext() {
+    if (!userHasInteracted) return null;
+    try {
+        if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+    } catch (e) {
+        return null;
+    }
+}
 
 window.playClickSound = function() {
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(800, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.05);
-    gainNode.gain.setValueAtTime(0.02, audioCtx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
-    osc.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.05);
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    try {
+        const osc = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(800, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.05);
+        gainNode.gain.setValueAtTime(0.02, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+        osc.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.05);
+    } catch (e) {}
 };
 
 window.playAddCartSound = function() {
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(400, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1);
-    gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
-    osc.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.2);
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    try {
+        const osc = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.05, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+        osc.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.2);
+    } catch (e) {}
 };
 
 window.playBootSuccessSound = function() {
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gainNode = audioCtx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(200, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.3);
-    gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
-    osc.connect(gainNode);
-    gainNode.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + 0.5);
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    try {
+        const osc = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(200, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(600, ctx.currentTime + 0.3);
+        gainNode.gain.setValueAtTime(0.05, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+        osc.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.5);
+    } catch (e) {}
 };
 
 // Attach click sound to all buttons

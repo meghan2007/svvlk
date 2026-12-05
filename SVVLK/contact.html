@@ -1,10 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact Us - SVVLK Traders</title>
-    <link rel="stylesheet" href="style.css?v=2026.2">
+    <link rel="stylesheet" href="style.css?v=2026.41">
 </head>
 <body>
     <!-- HEADER -->
@@ -34,7 +34,7 @@
     </section>
 
         <!-- CONTACT CONTENT -->
-    <section style="max-width: 900px; margin: 0 auto 100px; padding: 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
+    <section style="max-width: 900px; margin: 0 auto 100px; padding: 0 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 40px;">
         <div>
             <h2 style="font-size: 36px; margin-bottom: 20px;">Get In Touch</h2>
             <p style="font-size: 18px; color: var(--text-muted); margin-bottom: 40px; line-height: 1.8;">Have a question about your order, want to bargain, or need help finding a specific product? Reach out to us directly!</p>
@@ -48,14 +48,25 @@
             <h3 style="font-size: 24px; margin-bottom: 10px;">Email</h3>
             <p style="color: var(--text-muted); margin-bottom: 20px;">vvramu9441@gmail.com</p>
         </div>
-        <div style="background: var(--card-bg); padding: 40px; border-radius: 20px; box-shadow: var(--shadow-base); border: 1px solid var(--border-soft);">
+        <form id="contact-form" style="background: var(--card-bg); padding: 40px; border-radius: 20px; box-shadow: var(--shadow-base); border: 1px solid var(--border-soft);">
             <h3 style="font-size: 24px; margin-bottom: 20px;">Send a Message</h3>
-            <input type="text" placeholder="Your Name" style="width: 100%; padding: 15px; margin-bottom: 20px; border: 1px solid var(--border-soft); border-radius: 8px; font-family: var(--font-body); background: var(--bg-cream); color: var(--text-dark);">
-            <input type="email" placeholder="Your Email" style="width: 100%; padding: 15px; margin-bottom: 20px; border: 1px solid var(--border-soft); border-radius: 8px; font-family: var(--font-body); background: var(--bg-cream); color: var(--text-dark);">
-            <textarea placeholder="Your Message" rows="5" style="width: 100%; padding: 15px; margin-bottom: 20px; border: 1px solid var(--border-soft); border-radius: 8px; font-family: var(--font-body); background: var(--bg-cream); color: var(--text-dark);"></textarea>
-            <button style="width: 100%; padding: 15px; background: linear-gradient(180deg, var(--primary-light), var(--primary-forest)); color: white; border: none; border-radius: 50px; font-size: 16px; font-weight: bold; cursor: pointer;">Send Message</button>
-        </div>
+            <input type="text" id="contact-name" placeholder="Your Name" required style="width: 100%; padding: 15px; margin-bottom: 20px; border: 1px solid var(--border-soft); border-radius: 8px; font-family: var(--font-body); background: var(--bg-cream); color: var(--text-dark);">
+            <input type="email" id="contact-email" placeholder="Your Email" required style="width: 100%; padding: 15px; margin-bottom: 20px; border: 1px solid var(--border-soft); border-radius: 8px; font-family: var(--font-body); background: var(--bg-cream); color: var(--text-dark);">
+            <textarea id="contact-message" placeholder="Your Message" rows="5" required style="width: 100%; padding: 15px; margin-bottom: 20px; border: 1px solid var(--border-soft); border-radius: 8px; font-family: var(--font-body); background: var(--bg-cream); color: var(--text-dark);"></textarea>
+            <button type="submit" style="width: 100%; padding: 15px; background: linear-gradient(180deg, var(--primary-light), var(--primary-forest)); color: white; border: none; border-radius: 50px; font-size: 16px; font-weight: bold; cursor: pointer;">Send Message</button>
+        </form>
     </section>
+    <script>
+        document.getElementById('contact-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('contact-name').value.trim();
+            const email = document.getElementById('contact-email').value.trim();
+            const msg = document.getElementById('contact-message').value.trim();
+            const text = 'Hi SVVLK Traders! Name: ' + name + ' (' + email + '). Message: ' + msg;
+            window.open('https://wa.me/919441825349?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+            this.reset();
+        });
+    </script>
     <footer>
         <p>&copy; 2026 SVVLK Traders. All rights reserved.</p>
         <div style="margin-top: 15px; display: flex; justify-content: center; gap: 20px;">

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -13,7 +13,7 @@
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
 
-    <link rel="stylesheet" href="style.css?v=2026.40">
+    <link rel="stylesheet" href="style.css?v=2026.41">
 </head>
 
 <body>
@@ -72,10 +72,10 @@
               </a>
               
               <form id="gate-auth-form">
-                  <input type="email" id="gate-email" placeholder="Email Address" required style="width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; font-size: 16px; background: rgba(0,0,0,0.5); color: #ffffff; box-sizing: border-box; outline: none;">
+                  <input type="email" id="gate-email" placeholder="Email Address" autocomplete="email" required style="width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; font-size: 16px; background: rgba(0,0,0,0.5); color: #ffffff; box-sizing: border-box; outline: none;">
                   
                   <div style="position: relative; width: 100%; margin-bottom: 20px;">
-                      <input type="password" id="gate-password" placeholder="Password" required minlength="6" style="width: 100%; padding: 12px; padding-right: 40px; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; font-size: 16px; background: rgba(0,0,0,0.5); color: #ffffff; box-sizing: border-box; outline: none;">
+                      <input type="password" id="gate-password" placeholder="Password" autocomplete="current-password" required minlength="6" style="width: 100%; padding: 12px; padding-right: 40px; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; font-size: 16px; background: rgba(0,0,0,0.5); color: #ffffff; box-sizing: border-box; outline: none;">
                       <span id="gate-toggle-pwd" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #cccccc; user-select: none; display: flex; align-items: center; justify-content: center;" title="Show Password"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
                   </div>
                   
@@ -220,31 +220,31 @@
         <span class="cat-label">All</span>
     </button>
 
-    <button class="category-filter" data-category="flours">
+    <button class="category-filter" data-category="flours" id="cat-flours">
         <svg class='icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M2 22l10-10'></path><path d='M3.4 11.6c.4-.4 1.4-1.2 2.6-1.6'></path><path d='M7 6c-.4 1.2-1.2 2.2-1.6 2.6'></path><path d='M7 16c.4-.4 1.4-1.2 2.6-1.6'></path><path d='M11 11c-.4 1.2-1.2 2.2-1.6 2.6'></path><path d='M10.4 20.6c.4-.4 1.4-1.2 2.6-1.6'></path><path d='M15 15c-.4 1.2-1.2 2.2-1.6 2.6'></path><path d='M16 6l5-5c-2 0-4 1-5 2-1 1-2 3-2 5l2-2'></path></svg> <span class="cat-label">Flours</span>
     </button>
 
-    <button class="category-filter" data-category="retail">
+    <button class="category-filter" data-category="retail" id="cat-retail">
         <svg class='icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'></path><polyline points='3.27 6.96 12 12.01 20.73 6.96'></polyline><line x1='12' y1='22.08' x2='12' y2='12'></line></svg> <span class="cat-label">Retail</span>
     </button>
 
-    <button class="category-filter" data-category="rice">
+    <button class="category-filter" data-category="rice" id="cat-rice">
         <svg class='icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M12 2v10'></path><path d='M8 4v8'></path><path d='M16 4v8'></path><path d='M3 12h18'></path><path d='M4 12c0 4.418 3.582 8 8 8s8-3.582 8-8'></path></svg> <span class="cat-label">Rice</span>
     </button>
 
-    <button class="category-filter" data-category="oils">
+    <button class="category-filter" data-category="oils" id="cat-oils">
         <svg class='icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M8 2v12c0 2.2 1.8 4 4 4s4-1.8 4-4V2'></path><path d='M4 2h16'></path><path d='M12 18v4'></path><path d='M8 22h8'></path></svg> <span class="cat-label">Oils</span>
     </button>
 
-    <button class="category-filter" data-category="dals">
+    <button class="category-filter" data-category="dals" id="cat-dals">
         <svg class='icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z'></path><path d='M8 12c0 2.2 1.8 4 4 4'></path></svg> <span class="cat-label">Dals</span>
     </button>
 
-    <button class="category-filter" data-category="salt">
+    <button class="category-filter" data-category="salt" id="cat-salt">
         <svg class='icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M8 2h8v4H8z'></path><path d='M6 6h12v12a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z'></path><path d='M10 12h.01'></path><path d='M14 12h.01'></path><path d='M12 16h.01'></path></svg> <span class="cat-label">Salt</span>
     </button>
 
-    <button class="category-filter" data-category="tamarind">
+    <button class="category-filter" data-category="tamarind" id="cat-tamarind">
         <svg class='icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1.5 2 2 4.18 1 7.48Z'></path><path d='M12 20a7 7 0 0 0 4.2-13.9C10.5 5 9 4.48 7 2c-1.5 2-2 4.18-1 7.48Z'></path></svg> <span class="cat-label">Tamarind</span>
     </button>
 
@@ -420,8 +420,8 @@
                         
             
             <form id="auth-form">
-                <input type="email" id="auth-email" placeholder="Email Address" required>
-                <input type="password" id="auth-password" placeholder="Password" required minlength="6">
+                <input type="email" id="auth-email" placeholder="Email Address" autocomplete="email" required>
+                <input type="password" id="auth-password" placeholder="Password" autocomplete="current-password" required minlength="6">
                 <button type="submit" id="auth-submit">Login</button>
             </form>
                         <p id="auth-toggle-text" style="color: var(--text-muted); font-size: 14px; margin-top: 15px;">Don't have an account? <a href="#" id="show-request-form" style="color: var(--primary-forest); font-weight: bold;">Request a Password</a></p>
@@ -506,7 +506,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=2026.40"></script>
+    <script src="script.js?v=2026.41"></script>
     <!-- ================= ORDER SUCCESS OVERLAY ================= -->
     <div id="order-success-overlay" class="success-overlay" style="display: none;">
         <div class="success-card">
