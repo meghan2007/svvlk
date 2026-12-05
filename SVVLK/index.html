@@ -13,7 +13,7 @@
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
 
-    <link rel="stylesheet" href="style.css?v=2026.45">
+    <link rel="stylesheet" href="style.css?v=2026.46">
 </head>
 
 <body>
@@ -517,7 +517,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=2026.45"></script>
+    <script src="script.js?v=2026.46"></script>
     <!-- ================= ORDER SUCCESS OVERLAY ================= -->
     <div id="order-success-overlay" class="success-overlay" style="display: none;">
         <div class="success-card">
@@ -531,6 +531,8 @@
                 <p><strong>Total Amount:</strong> <span id="success-order-total">₹0.00</span></p>
             </div>
             <div class="success-actions">
+                <button type="button" id="success-print-bill-btn" onclick="if(window.lastPlacedOrder) openInvoiceModal(window.lastPlacedOrder);" style="background: #f39c12; color: #000000; border: none; font-weight: bold;">🧾 View / Print PDF Bill</button>
+                <button type="button" id="success-wa-bill-btn" onclick="if(window.lastPlacedOrder) sendOrderBillToWhatsApp(window.lastPlacedOrder);" style="background: #25D366; color: #ffffff; border: none; font-weight: bold;">💬 Send Bill on WhatsApp</button>
                 <button id="success-track-btn">Track My Order</button>
                 <button id="success-continue-btn" class="secondary-btn">Continue Shopping</button>
             </div>
@@ -637,6 +639,70 @@
                     <li>Save a screenshot or acknowledgement receipt after submitting stock data for quick verification.</li>
                     <li>Ensure both wholesale and retail trade stock records match your physical inventory and invoices.</li>
                 </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= PRINTABLE INVOICE / BILL MODAL ================= -->
+    <div id="invoice-modal" class="modal" style="display: none; position: fixed; z-index: 10002; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); justify-content: center; align-items: center; backdrop-filter: blur(5px);">
+        <div class="invoice-paper">
+            <span id="close-invoice" class="no-print" onclick="closeInvoiceModal()" title="Close" style="float: right; font-size: 26px; font-weight: bold; cursor: pointer; color: #555; line-height: 1;">&times;</span>
+            <div class="invoice-header">
+                <div class="invoice-brand">
+                    <h2>SVVLK TRADERS</h2>
+                    <p>Visakhapatnam, Andhra Pradesh</p>
+                    <p>Phone: +91 9441825349 | vvramu9441@gmail.com</p>
+                </div>
+                <div class="invoice-meta">
+                    <div><strong>INVOICE / BILL</strong></div>
+                    <div>Order: <strong id="inv-order-id">#</strong></div>
+                    <div>Date: <span id="inv-date">-</span></div>
+                    <div>Payment: <span id="inv-payment">-</span></div>
+                </div>
+            </div>
+
+            <div class="invoice-customer-box">
+                <div><strong>Billed To:</strong> <span id="inv-cust-name">-</span> (<span id="inv-cust-phone">-</span>)</div>
+                <div><strong>Address:</strong> <span id="inv-cust-address">-</span></div>
+                <div><strong>Delivery Slot:</strong> <span id="inv-delivery-time">-</span></div>
+            </div>
+
+            <table class="invoice-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Item</th>
+                        <th>Size</th>
+                        <th>Qty</th>
+                        <th>Rate</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody id="inv-items-body"></tbody>
+            </table>
+
+            <div class="invoice-totals">
+                <div class="invoice-totals-row">
+                    <span>Items Subtotal:</span>
+                    <span id="inv-subtotal">₹0</span>
+                </div>
+                <div class="invoice-totals-row" id="inv-delivery-row">
+                    <span>Delivery Fee:</span>
+                    <span id="inv-delivery-fee">₹0</span>
+                </div>
+                <div class="invoice-totals-row invoice-grand-total">
+                    <span>Grand Total:</span>
+                    <span id="inv-grand-total">₹0</span>
+                </div>
+            </div>
+
+            <p style="margin-top: 18px; text-align: center; font-size: 12px; color: #666; border-top: 1px dashed #ddd; padding-top: 10px;">
+                Thank you for shopping with SVVLK Traders! Pure &amp; Authentic Staples.
+            </p>
+
+            <div class="invoice-actions no-print">
+                <button type="button" class="invoice-print-btn" onclick="window.print()">🖨️ Print / Save PDF</button>
+                <button type="button" class="invoice-wa-btn" id="inv-wa-btn">💬 Send Bill on WhatsApp</button>
             </div>
         </div>
     </div>

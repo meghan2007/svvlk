@@ -676,12 +676,31 @@ checkoutForm.addEventListener("submit", async function(event) {
     // Simulate 2.5 second bank processing delay
     await new Promise(resolve => setTimeout(resolve, 800));
 
+    const orderId = "ORD-" + Date.now();
+    const finalOrderTotal = window.checkoutFinalTotal || Number(totalAmount.replace(/,/g, ''));
+    const utrVal = document.getElementById("utr-number") ? document.getElementById("utr-number").value : null;
+    const itemsSnapshot = cart.map(item => ({ ...item }));
+
+    window.lastPlacedOrder = {
+        order_id: orderId,
+        customer_name: customerName,
+        customer_phone: customerPhone,
+        customer_address: customerAddress,
+        customer_city: customerCity,
+        delivery_time: deliveryTime,
+        payment_method: paymentMethod,
+        utr_number: utrVal,
+        total_amount: finalOrderTotal,
+        items: itemsSnapshot,
+        created_at: new Date().toISOString()
+    };
+
     try {
         const { error } = await supabaseClient
             .from('orders')
             .insert([
                 {
-                    order_id: "ORD-" + Date.now(),
+                    order_id: orderId,
                     user_id: currentUser.id,
                     customer_name: customerName,
                     customer_phone: customerPhone,
@@ -689,9 +708,9 @@ checkoutForm.addEventListener("submit", async function(event) {
                     customer_city: customerCity,
                     delivery_time: deliveryTime,
                     payment_method: paymentMethod,
-                    utr_number: document.getElementById("utr-number") ? document.getElementById("utr-number").value : null,
-                    total_amount: window.checkoutFinalTotal || Number(totalAmount.replace(/,/g, '')),
-                    items: cart
+                    utr_number: utrVal,
+                    total_amount: finalOrderTotal,
+                    items: itemsSnapshot
                 }
             ]);
 
@@ -709,8 +728,8 @@ checkoutForm.addEventListener("submit", async function(event) {
         // Show Premium Success Overlay
     const successOverlay = document.getElementById("order-success-overlay");
     if (successOverlay) {
-        document.getElementById("success-order-id").textContent = "#ORD-" + Date.now();
-        document.getElementById("success-order-total").textContent = "₹" + (window.checkoutFinalTotal || Number(totalAmount.replace(/,/g, ''))).toLocaleString("en-IN");
+        document.getElementById("success-order-id").textContent = "#" + orderId;
+        document.getElementById("success-order-total").textContent = "₹" + finalOrderTotal.toLocaleString("en-IN");
         
         successOverlay.style.display = "flex";
         // trigger reflow
@@ -723,7 +742,8 @@ checkoutForm.addEventListener("submit", async function(event) {
     cart = [];
     updateCart();
     checkoutForm.reset();
-    document.getElementById("checkout").style.display = "none";
+    const checkoutSection = document.getElementById("checkout");
+    if (checkoutSection) checkoutSection.style.display = "none";
 
 });
 }
@@ -1050,8 +1070,9 @@ if (myOrdersBtn) {
                 return;
             }
 
+            window.cachedOrdersList = data;
             ordersList.innerHTML = "";
-            data.forEach(order => {
+            data.forEach((order, orderIdx) => {
                 const card = document.createElement("div");
                 card.className = "order-history-card";
                 
@@ -1098,7 +1119,11 @@ if (myOrdersBtn) {
                     </div>
 
                     <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">Delivered to: ${escapeHTML(order.customer_address)}</div>
-                    <div class="order-history-items" style="font-size: 13px;">${escapeHTML(itemsText)}</div>`;
+                    <div class="order-history-items" style="font-size: 13px;">${escapeHTML(itemsText)}</div>
+                    <div class="order-card-actions">
+                        <button type="button" class="order-bill-btn" onclick="openInvoiceModal(window.cachedOrdersList[${orderIdx}])">🧾 Bill / PDF</button>
+                        <button type="button" class="order-wa-btn" onclick="sendOrderBillToWhatsApp(window.cachedOrdersList[${orderIdx}])">💬 WhatsApp Bill</button>
+                    </div>`;
 
                 ordersList.appendChild(card);
             });
@@ -2517,4 +2542,125 @@ document.addEventListener('click', (e) => {
     if (modal && e.target === modal && localStorage.getItem('svvlk-circular-dismissed') === 'true') {
         modal.style.display = 'none';
     }
+    const invModal = document.getElementById('invoice-modal');
+    if (invModal && e.target === invModal) {
+        invModal.style.display = 'none';
+    }
 });
+
+// ===============================
+// WHATSAPP & PRINTABLE PDF BILL / INVOICE
+// ===============================
+window.openInvoiceModal = function(order) {
+    if (!order) return;
+    const modal = document.getElementById('invoice-modal');
+    if (!modal) return;
+
+    const items = Array.isArray(order.items) ? order.items : [];
+    let itemsSubtotal = 0;
+    const tbody = document.getElementById('inv-items-body');
+    if (tbody) {
+        tbody.innerHTML = '';
+        items.forEach((item, idx) => {
+            const qty = Number(item.quantity || 1);
+            const rate = Number(item.price || 0);
+            const lineTotal = qty * rate;
+            itemsSubtotal += lineTotal;
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+                '<td>' + (idx + 1) + '</td>' +
+                '<td><strong>' + escapeHTML(item.brand || '') + '</strong> ' + escapeHTML(item.name || '') + '</td>' +
+                '<td>' + escapeHTML(item.size || '-') + '</td>' +
+                '<td>' + qty + '</td>' +
+                '<td>₹' + rate.toLocaleString('en-IN') + '</td>' +
+                '<td><strong>₹' + lineTotal.toLocaleString('en-IN') + '</strong></td>';
+            tbody.appendChild(tr);
+        });
+    }
+
+    const grandTotal = Number(order.total_amount || itemsSubtotal);
+    const deliveryFee = Math.max(0, grandTotal - itemsSubtotal);
+
+    const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    };
+
+    const dateStr = order.created_at
+        ? new Date(order.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+        : new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+
+    const paymentStr = order.payment_method
+        ? order.payment_method + (order.utr_number ? ' (UTR: ' + order.utr_number + ')' : '')
+        : 'N/A';
+
+    const addressFull = (order.customer_address || '-') + (order.customer_city ? ', ' + order.customer_city : '');
+
+    setTxt('inv-order-id', '#' + (order.order_id || ''));
+    setTxt('inv-date', dateStr);
+    setTxt('inv-payment', paymentStr);
+    setTxt('inv-cust-name', order.customer_name || '-');
+    setTxt('inv-cust-phone', order.customer_phone || '-');
+    setTxt('inv-cust-address', addressFull);
+    setTxt('inv-delivery-time', order.delivery_time || 'Standard');
+    setTxt('inv-subtotal', '₹' + itemsSubtotal.toLocaleString('en-IN'));
+    setTxt('inv-delivery-fee', '₹' + deliveryFee.toLocaleString('en-IN'));
+    setTxt('inv-grand-total', '₹' + grandTotal.toLocaleString('en-IN'));
+
+    const delRow = document.getElementById('inv-delivery-row');
+    if (delRow) delRow.style.display = deliveryFee > 0 ? 'flex' : 'none';
+
+    const waBtn = document.getElementById('inv-wa-btn');
+    if (waBtn) {
+        waBtn.onclick = () => sendOrderBillToWhatsApp(order);
+    }
+
+    modal.style.display = 'flex';
+};
+
+window.closeInvoiceModal = function() {
+    const modal = document.getElementById('invoice-modal');
+    if (modal) modal.style.display = 'none';
+};
+
+window.formatOrderBillText = function(order) {
+    if (!order) return '';
+    const items = Array.isArray(order.items) ? order.items : [];
+    let itemsSubtotal = 0;
+    const itemLines = items.map((item, idx) => {
+        const qty = Number(item.quantity || 1);
+        const rate = Number(item.price || 0);
+        const lineTotal = qty * rate;
+        itemsSubtotal += lineTotal;
+        return `${idx + 1}. ${item.brand || ''} ${item.name || ''} (${item.size || '-'}) x ${qty} = ₹${lineTotal.toLocaleString('en-IN')}`;
+    });
+
+    const grandTotal = Number(order.total_amount || itemsSubtotal);
+    const deliveryFee = Math.max(0, grandTotal - itemsSubtotal);
+    const paymentStr = (order.payment_method || 'N/A') + (order.utr_number ? ` | UTR: ${order.utr_number}` : '');
+
+    let msg = `*SVVLK TRADERS - INVOICE / BILL*\n`;
+    msg += `--------------------------------\n`;
+    msg += `Order ID: #${order.order_id || ''}\n`;
+    msg += `Customer: ${order.customer_name || '-'} (${order.customer_phone || '-'})\n`;
+    msg += `Address: ${order.customer_address || '-'}${order.customer_city ? ', ' + order.customer_city : ''}\n`;
+    msg += `Delivery Slot: ${order.delivery_time || 'Standard'}\n`;
+    msg += `Payment: ${paymentStr}\n`;
+    msg += `--------------------------------\n`;
+    msg += `*Items:*\n` + (itemLines.length ? itemLines.join('\n') : 'Details unavailable') + `\n`;
+    msg += `--------------------------------\n`;
+    msg += `Subtotal: ₹${itemsSubtotal.toLocaleString('en-IN')}\n`;
+    if (deliveryFee > 0) {
+        msg += `Delivery Fee: ₹${deliveryFee.toLocaleString('en-IN')}\n`;
+    }
+    msg += `*Grand Total: ₹${grandTotal.toLocaleString('en-IN')}*\n`;
+    msg += `Thank you for shopping with SVVLK Traders!`;
+    return msg;
+};
+
+window.sendOrderBillToWhatsApp = function(order) {
+    if (!order) return;
+    const billText = formatOrderBillText(order);
+    const waUrl = 'https://wa.me/919441825349?text=' + encodeURIComponent(billText);
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+};

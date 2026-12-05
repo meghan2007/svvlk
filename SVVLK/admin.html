@@ -33,6 +33,14 @@
         body.dark-mode th { background: #1a1a2e; color: #ccc; border-bottom: 1px solid #333; }
         body.dark-mode td { border-bottom: 1px solid #333; }
         body.dark-mode .status-select { background: #1a1a2e; color: #fff; border: 1px solid #555; }
+        #admin-invoice-modal { display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); justify-content: center; align-items: center; }
+        .admin-invoice-box { background: #fff; color: #222; border-radius: 12px; padding: 26px; width: 92%; max-width: 600px; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+        @media print {
+            body > *:not(#admin-invoice-modal) { display: none !important; }
+            #admin-invoice-modal { position: static !important; display: block !important; background: #fff !important; width: 100% !important; height: auto !important; }
+            .admin-invoice-box { box-shadow: none !important; max-height: none !important; width: 100% !important; max-width: 100% !important; padding: 10px !important; }
+            .no-print { display: none !important; }
+        }
     </style>
 </head>
 <body>
@@ -312,8 +320,9 @@
             data.forEach(o => { if (o.status !== 'Cancelled') totalRevenue += Number(o.total_amount || 0); });
             document.getElementById('total-revenue').innerText = '₹' + totalRevenue.toLocaleString('en-IN');
             document.getElementById('total-orders').innerText = data.length;
+            window.adminOrdersCache = data;
             tbody.innerHTML = "";
-            data.forEach(order => {
+            data.forEach((order, orderIdx) => {
                 const tr = document.createElement('tr');
                 const currentStatus = order.status || 'Pending';
                 tr.innerHTML = '<td><strong>' + order.order_id + '</strong></td>' +
@@ -325,7 +334,7 @@
                             '<option value="Shipped" ' + (currentStatus==='Shipped'?'selected':'') + '>Shipped</option>' +
                             '<option value="Delivered" ' + (currentStatus==='Delivered'?'selected':'') + '>Delivered</option>' +
                         '</select></td>' +
-                    '<td><button class="update-btn" onclick="updateStatus(\'' + order.id + '\')">Save</button></td>';
+                    '<td style="white-space: nowrap;"><button class="update-btn" onclick="updateStatus(\'' + order.id + '\')">Save</button><button class="update-btn" style="background: #f39c12; color: #000;" onclick="openAdminInvoice(' + orderIdx + ')">🧾 Bill</button></td>';
                 tbody.appendChild(tr);
             });
         }
@@ -459,6 +468,70 @@
         checkAdmin();
         loadRequests();
         loadSettings();
+
+        window.openAdminInvoice = function(idx) {
+            const order = (window.adminOrdersCache || [])[idx];
+            if (!order) return;
+            const modal = document.getElementById('admin-invoice-modal');
+            const items = Array.isArray(order.items) ? order.items : [];
+            let subtotal = 0;
+            const tbody = document.getElementById('adm-inv-body');
+            tbody.innerHTML = '';
+            items.forEach((item, i) => {
+                const qty = Number(item.quantity || 1);
+                const rate = Number(item.price || 0);
+                const amt = qty * rate;
+                subtotal += amt;
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td>' + (i + 1) + '</td><td>' + (item.brand || '') + ' ' + (item.name || '') + ' (' + (item.size || '-') + ')</td><td>' + qty + '</td><td>₹' + rate.toLocaleString('en-IN') + '</td><td>₹' + amt.toLocaleString('en-IN') + '</td>';
+                tbody.appendChild(tr);
+            });
+            const total = Number(order.total_amount || subtotal);
+            const delFee = Math.max(0, total - subtotal);
+            document.getElementById('adm-inv-id').textContent = '#' + (order.order_id || '');
+            document.getElementById('adm-inv-date').textContent = order.created_at ? new Date(order.created_at).toLocaleString('en-IN') : '-';
+            document.getElementById('adm-inv-cust').textContent = (order.customer_name || '-') + ' (' + (order.customer_phone || '-') + ')';
+            document.getElementById('adm-inv-addr').textContent = (order.customer_address || '-') + (order.customer_city ? ', ' + order.customer_city : '');
+            document.getElementById('adm-inv-pay').textContent = (order.payment_method || 'N/A') + (order.utr_number ? ' | UTR: ' + order.utr_number : '');
+            document.getElementById('adm-inv-sub').textContent = '₹' + subtotal.toLocaleString('en-IN');
+            document.getElementById('adm-inv-del').textContent = '₹' + delFee.toLocaleString('en-IN');
+            document.getElementById('adm-inv-total').textContent = '₹' + total.toLocaleString('en-IN');
+            document.getElementById('adm-inv-wa-btn').onclick = () => {
+                const lines = items.map((it, i) => (i + 1) + '. ' + (it.brand || '') + ' ' + (it.name || '') + ' (' + (it.size || '-') + ') x ' + (it.quantity || 1) + ' = ₹' + (Number(it.quantity || 1) * Number(it.price || 0)).toLocaleString('en-IN')).join('\n');
+                const txt = '*SVVLK TRADERS - INVOICE*\nOrder: #' + order.order_id + '\nCustomer: ' + (order.customer_name || '-') + '\nItems:\n' + lines + '\nDelivery Fee: ₹' + delFee + '\n*Total: ₹' + total.toLocaleString('en-IN') + '*\nThank you for shopping with SVVLK Traders!';
+                const digits = String(order.customer_phone || '').replace(/\D/g, '');
+                const phone = digits.length === 10 ? '91' + digits : '919441825349';
+                window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(txt), '_blank', 'noopener,noreferrer');
+            };
+            modal.style.display = 'flex';
+        };
     </script>
+
+    <div id="admin-invoice-modal" onclick="if(event.target===this) this.style.display='none';">
+        <div class="admin-invoice-box">
+            <span class="no-print" onclick="document.getElementById('admin-invoice-modal').style.display='none'" style="float: right; font-size: 26px; cursor: pointer; font-weight: bold; color: #666;">&times;</span>
+            <h2 style="color: #2c3e50; margin-bottom: 4px;">SVVLK TRADERS — INVOICE</h2>
+            <p style="font-size: 13px; color: #666; margin-bottom: 14px;">Visakhapatnam | +91 9441825349</p>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; line-height: 1.6;">
+                <div><strong>Order:</strong> <span id="adm-inv-id">#</span> | <strong>Date:</strong> <span id="adm-inv-date">-</span></div>
+                <div><strong>Customer:</strong> <span id="adm-inv-cust">-</span></div>
+                <div><strong>Address:</strong> <span id="adm-inv-addr">-</span></div>
+                <div><strong>Payment:</strong> <span id="adm-inv-pay">-</span></div>
+            </div>
+            <table style="margin-bottom: 14px; font-size: 13px;">
+                <thead><tr><th>#</th><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
+                <tbody id="adm-inv-body"></tbody>
+            </table>
+            <div style="text-align: right; font-size: 14px; line-height: 1.7;">
+                <div>Subtotal: <strong id="adm-inv-sub">₹0</strong></div>
+                <div>Delivery Fee: <strong id="adm-inv-del">₹0</strong></div>
+                <div style="font-size: 18px; color: #27ae60;">Grand Total: <strong id="adm-inv-total">₹0</strong></div>
+            </div>
+            <div class="no-print" style="display: flex; gap: 10px; margin-top: 18px;">
+                <button type="button" onclick="window.print()" style="flex: 1; background: #2c3e50;">🖨️ Print / Save PDF</button>
+                <button type="button" id="adm-inv-wa-btn" style="flex: 1; background: #25D366;">💬 Send on WhatsApp</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
