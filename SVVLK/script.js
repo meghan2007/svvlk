@@ -13,6 +13,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (currentUser) {
                     document.getElementById("store-content").style.display = "block";
                     document.getElementById("login-gate").style.display = "none";
+                    if (typeof window.maybeAutoShowCircular === "function") {
+                        window.maybeAutoShowCircular();
+                    }
                 } else {
                     document.getElementById("store-content").style.display = "none";
                     document.getElementById("login-gate").style.display = "flex";
@@ -964,6 +967,9 @@ async function updateAuthState() {
         if (storeContent && loginGate) {
             storeContent.style.display = "block";
             loginGate.style.display = "none";
+            if (typeof window.maybeAutoShowCircular === "function") {
+                window.maybeAutoShowCircular();
+            }
         }
 
         if (loginBtn) loginBtn.innerHTML = "Logout";
@@ -2454,14 +2460,40 @@ setTimeout(() => {
 // ===============================
 // CIRCULARS & SUGGESTIONS MODAL
 // ===============================
+let circularAutoOpenedThisLoad = false;
+
+window.maybeAutoShowCircular = function() {
+    if (circularAutoOpenedThisLoad) return;
+    if (localStorage.getItem('svvlk-circular-dismissed') === 'true') return;
+
+    const storeContent = document.getElementById('store-content');
+    const splashScreen = document.getElementById('splash-screen');
+    const modal = document.getElementById('circulars-modal');
+
+    const isStoreVisible = storeContent && storeContent.style.display === 'block';
+    const isSplashHidden = !splashScreen || splashScreen.style.display === 'none';
+
+    if (modal && isStoreVisible && isSplashHidden) {
+        circularAutoOpenedThisLoad = true;
+        setTimeout(() => {
+            if (localStorage.getItem('svvlk-circular-dismissed') !== 'true') {
+                modal.style.display = 'flex';
+            }
+        }, 350);
+    }
+};
+
 window.openCircularsModal = function() {
     const modal = document.getElementById('circulars-modal');
     if (modal) modal.style.display = 'flex';
 };
 
-window.closeCircularsModal = function() {
+window.closeCircularsModal = function(closedViaCross) {
     const modal = document.getElementById('circulars-modal');
     if (modal) modal.style.display = 'none';
+    if (closedViaCross === true) {
+        localStorage.setItem('svvlk-circular-dismissed', 'true');
+    }
 };
 
 window.copyPortalUrl = function(url) {
@@ -2482,7 +2514,7 @@ window.copyPortalUrl = function(url) {
 
 document.addEventListener('click', (e) => {
     const modal = document.getElementById('circulars-modal');
-    if (modal && e.target === modal) {
+    if (modal && e.target === modal && localStorage.getItem('svvlk-circular-dismissed') === 'true') {
         modal.style.display = 'none';
     }
 });
